@@ -30,6 +30,3 @@ jobs:
           llm_use_anthropic: ${{ vars.OCR_LLM_USE_ANTHROPIC }}
           llm_extra_body: '{}'
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          llm_model: ${{ vars.OCR_LLM_MODEL }}
-          llm_use_anthropic: ${{ vars.OCR_LLM_USE_ANTHROPIC }}
-          github_token: ${{ secrets.GITHUB_TOKEN }}
