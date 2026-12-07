@@ -1,0 +1,21 @@
+# Secrets and local environment configuration
+.env
+.env.*
+
+# Python virtual environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local databases and vector store data
+*.db
+*.db-shm
+*.db-wal
+chroma_data/
+
+# IDE / OS files
+.vscode/
+.DS_Store
+Thumbs.db

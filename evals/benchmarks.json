@@ -1,0 +1,68 @@
+{
+  "benchmarks": [
+    {
+      "id": "sparse_freelancer_app",
+      "name": "Sparse Query: European Freelancer AI Invoicing",
+      "description": "Tests deep QA elicitation for an underspecified initial query with minimal context.",
+      "user_query": "We want to launch an AI invoicing and automated bookkeeping app for freelancers in Europe.",
+      "scripted_qa_answers": [
+        "Freemium with a 9 EUR/month Pro tier and a 1% transaction fee on invoice card payments.",
+        "Targeting solo digital freelancers, web developers, and remote contractors across Western and Northern Europe.",
+        "Primary competitors are Holded, FreeAgent, Xero Freelance, and Bokio.",
+        "Initial acquisition via targeted Instagram/LinkedIn ads and organic partnerships with freelance collectives."
+      ],
+      "topic_confirmation_actions": {
+        "Research Objective": "confirm",
+        "Hypotheses": "confirm",
+        "Key Assumptions": "confirm",
+        "Competitor Landscape": "confirm",
+        "Sources": "confirm"
+      },
+      "expected_min_questions": 3,
+      "expected_max_questions": 5,
+      "expected_dimensions": ["pricing_model", "target_audience", "competitors"]
+    },
+    {
+      "id": "dense_b2b_saas",
+      "name": "Dense Query: Developer Productivity Analytics (DevPulse)",
+      "description": "Tests nuanced gap detection for a highly detailed initial query, ensuring no redundant questions are asked.",
+      "user_query": "We are developing DevPulse, an engineering intelligence and productivity analytics platform targeting engineering leaders at mid-market software companies (50-500 engineers) in North America. Pricing is $35 per seat per month on an annual contract. Key competitors are Jellyfish, LinearB, and Swarmia. Our goal is to evaluate pricing elasticity, buyer messaging for VPs of Engineering, and ideal sales cycles.",
+      "scripted_qa_answers": [
+        "Go-to-market is direct outbound enterprise sales paired with technical content marketing for engineering leaders.",
+        "Key constraint is SOC2 Type II compliance and on-premise git metadata indexing requirements.",
+        "Focus sub-regions are US West Coast and Northeast tech hubs."
+      ],
+      "topic_confirmation_actions": {
+        "Research Objective": "confirm",
+        "Hypotheses": "confirm",
+        "Key Assumptions": "confirm",
+        "Competitor Landscape": "confirm",
+        "Sources": "confirm"
+      },
+      "expected_min_questions": 3,
+      "expected_max_questions": 5,
+      "expected_dimensions": ["gtm_channels", "constraints"]
+    },
+    {
+      "id": "competitor_heavy_with_revision",
+      "name": "Competitor Heavy with Topic Revision Loop",
+      "description": "Tests dynamic web research delegation and verifies Stage 2 topic revision loop when modification is requested.",
+      "user_query": "We want to conduct in-depth competitive intelligence and pricing benchmarking for a new collaborative desktop email client directly competing against Superhuman, Shortwave, and Spark Mail in the US market.",
+      "scripted_qa_answers": [
+        "Target audience is busy startup founders, venture capitalists, and executive leaders who receive 100+ emails daily.",
+        "Tiered pricing: Starter at $19/mo, Pro with AI triage at $39/mo, and Team at $49/seat/mo.",
+        "Core differentiation is native team inbox sharing and AI meeting scheduling directly inside email threads."
+      ],
+      "topic_confirmation_actions": {
+        "Research Objective": "confirm",
+        "Hypotheses": "confirm",
+        "Key Assumptions": "confirm",
+        "Competitor Landscape": "modify: Please add Missive, Spike, and Apple Mail as secondary collaborative alternatives and note their seat pricing.",
+        "Sources": "confirm"
+      },
+      "expected_min_questions": 3,
+      "expected_max_questions": 5,
+      "expected_dimensions": ["target_audience", "pricing", "differentiation"]
+    }
+  ]
+}
