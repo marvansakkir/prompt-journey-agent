@@ -4,7 +4,7 @@ on:
   pull_request:
     types: [opened, ready_for_review]
   issue_comment:
-    types: [created] # Lets you manually re-run review by commenting /open-code-review
+    types: [created]
 
 permissions:
   contents: read
@@ -20,6 +20,7 @@ jobs:
           fetch-depth: 0
 
       - name: Run Open Code Review
+        id: ocr
         uses: alibaba/open-code-review@main
         env:
           OCR_NO_UPDATE: '1'
@@ -30,3 +31,123 @@ jobs:
           llm_use_anthropic: ${{ vars.OCR_LLM_USE_ANTHROPIC }}
           llm_extra_body: '{}'
           github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate Review Report
+        if: always()
+        env:
+          REPO_NAME: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          PR_TITLE: ${{ github.event.pull_request.title || github.event.issue.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login || github.event.issue.user.login }}
+          PR_URL: ${{ github.event.pull_request.html_url || github.event.issue.html_url }}
+          HEAD_REF: ${{ github.head_ref || 'PR-branch' }}
+          BASE_REF: ${{ github.base_ref || 'target-branch' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OCR_OUTCOME: ${{ steps.ocr.outcome }}
+          OCR_MODEL: ${{ vars.OCR_LLM_MODEL }}
+        run: |
+          python3 - <<'PYEOF'
+          import glob
+          import json
+          import os
+          from collections import Counter
+
+          runner_temp = os.environ.get("RUNNER_TEMP", "/tmp")
+          matches = sorted(
+              glob.glob(os.path.join(runner_temp, "ocr-review.*", "ocr-result.json")),
+              key=os.path.getmtime,
+              reverse=True,
+          )
+
+          data = {}
+          if matches:
+              with open(matches[0], "r", encoding="utf-8") as f:
+                  data = json.load(f)
+
+          summary = data.get("summary") or {}
+          comments = data.get("comments") or []
+          status = data.get("status") or os.environ.get("OCR_OUTCOME", "unknown")
+          model = (data.get("llm") or {}).get("model") or os.environ.get("OCR_MODEL", "unknown")
+          severity_counts = Counter((c.get("severity") or "unknown").lower() for c in comments)
+
+          report_json = {
+              "repository": os.environ.get("REPO_NAME"),
+              "pr_number": os.environ.get("PR_NUMBER"),
+              "pr_title": os.environ.get("PR_TITLE"),
+              "pr_author": os.environ.get("PR_AUTHOR"),
+              "source_branch": os.environ.get("HEAD_REF"),
+              "target_branch": os.environ.get("BASE_REF"),
+              "pr_url": os.environ.get("PR_URL"),
+              "run_url": os.environ.get("RUN_URL"),
+              "status": status,
+              "model": model,
+              "files_reviewed": summary.get("files_reviewed", 0),
+              "total_findings": len(comments),
+              "severity_counts": dict(severity_counts),
+              "elapsed": summary.get("elapsed", "N/A"),
+              "total_tokens": summary.get("total_tokens", 0),
+              "findings": [
+                  {
+                      "path": c.get("path", ""),
+                      "start_line": c.get("start_line", 0),
+                      "end_line": c.get("end_line", 0),
+                      "severity": c.get("severity", ""),
+                      "category": c.get("category", ""),
+                      "content": c.get("content", ""),
+                  }
+                  for c in comments
+              ],
+          }
+
+          with open("code-review-report.json", "w", encoding="utf-8") as f:
+              json.dump(report_json, f, indent=2)
+
+          lines = [
+              "# AI Code Review Report",
+              "",
+              f"- **Repository:** `{report_json['repository']}`",
+              f"- **Pull Request:** [#{report_json['pr_number']} {report_json['pr_title']}]({report_json['pr_url']})",
+              f"- **Author:** @{report_json['pr_author']}",
+              f"- **Branches:** `{report_json['source_branch']}` -> `{report_json['target_branch']}`",
+              f"- **Status:** `{status}` | **Model:** `{model}`",
+              f"- **Files Reviewed:** {report_json['files_reviewed']} | **Total Findings:** {report_json['total_findings']} | **Time:** {report_json['elapsed']} | **Tokens:** {report_json['total_tokens']}",
+              "",
+              "## Severity Breakdown",
+              f"- Critical: **{severity_counts.get('critical', 0)}** | High: **{severity_counts.get('high', 0)}** | Medium: **{severity_counts.get('medium', 0)}** | Low: **{severity_counts.get('low', 0)}**",
+              "",
+          ]
+
+          if comments:
+              lines += [
+                  "## Findings",
+                  "| File | Line | Severity | Category | Issue |",
+                  "| :--- | :--- | :--- | :--- | :--- |",
+              ]
+              for c in comments:
+                  issue = (c.get("content") or "").replace("\n", " ").replace("|", "\\|")
+                  if len(issue) > 140:
+                      issue = issue[:137] + "..."
+                  lines.append(
+                      f"| `{c.get('path', '')}` | {c.get('start_line', 0)} | **{c.get('severity', '')}** | `{c.get('category', '')}` | {issue} |"
+                  )
+          else:
+              lines.append(f"_No findings reported (`{data.get('message', 'no comments')}`)._")
+
+          md = "\n".join(lines) + "\n"
+          with open("code-review-report.md", "w", encoding="utf-8") as f:
+              f.write(md)
+
+          summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_file:
+              with open(summary_file, "a", encoding="utf-8") as f:
+                  f.write(md)
+          PYEOF
+
+      - name: Upload Clean Review Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-review-report-${{ github.run_id }}
+          path: |
+            code-review-report.md
+            code-review-report.json
